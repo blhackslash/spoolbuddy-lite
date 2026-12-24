@@ -26,6 +26,12 @@ printed case. Bambuddy's own SpoolBuddy page is the display, on a phone or PC.
 | [`case`](case) | Parametric case in [build123d](https://github.com/gumyr/build123d) |
 | [`docs`](docs) | The build guide |
 
+## Why
+
+I always wanted to build a small spool station for my 3D printers but had none of the spoolbuddy hardware.
+So I just asked Claude if I could do something with the generic Aliexpress parts I had lying around. You can
+see the result here: A fully working, headless spoolbuddy station completely controlled by a single ESP32.
+
 This is an independent project, not affiliated with Bambuddy or Bambu Lab.
 
 ## License
