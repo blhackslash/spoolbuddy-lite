@@ -1,0 +1,14 @@
+[project]
+name = "spoolbuddy-lite"
+version = "1.0.0"
+description = "Printed case for SpoolBuddy lite, an NFC reader and scale for filament spools"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.14"
+dependencies = ["build123d==0.13.0"]
+
+[dependency-groups]
+dev = ["ocp-vscode>=4.2"]   # shows the model in VS Code
+
+[tool.uv]
+package = false
