@@ -18,6 +18,8 @@ printed case. Bambuddy's own SpoolBuddy page is the display, on a phone or PC.
 
 **Build guide: <https://blhackslash.github.io/spoolbuddy-lite/>**
 
+**Files to print: [releases](https://github.com/blhackslash/spoolbuddy-lite/releases)**
+
 | Folder | |
 |:--|:--|
 | [`firmware/spoolbuddy-lite`](firmware/spoolbuddy-lite) | Arduino sketch for the ESP32 |

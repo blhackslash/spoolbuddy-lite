@@ -20,6 +20,11 @@ uvx reuse lint                                 # licence information
 
 There are no automated tests of the firmware's behaviour, so say in a pull request whether you tried it on hardware.
 
+## Releases
+
+Publish a [GitHub release](https://github.com/blhackslash/spoolbuddy-lite/releases/new) with a tag such as `v1.0.0`.
+The *Release* workflow then exports the case from that tag and attaches the files to the release.
+
 ## AI declarations
 
 This project was largely written by AI. Every pull request declares how it was made and how a person checked it, with
