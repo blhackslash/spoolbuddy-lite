@@ -25,15 +25,15 @@ All parts print without supports in the orientation they are exported in, and fi
 
 The NFC symbol is engraved in the platform. To print it in a second colour, use
 `SpoolBuddy_Lite_Platform_2_Colours.step` instead and give the part "NFC symbol" its own filament. It fills the
-engraving flush.
+engraving flush. If the slicer asks, load the file as a single object with multiple parts.
 
 ## Screws
 
 | Screws | For |
 |---|---|
 | 4 × M4×12 with washers | Load cell |
-| 4 × M3×10 countersunk | Deck |
-| 4 × M2×8 with washers | ESP32 |
+| 4 × M3×10 or M3×12 countersunk | Deck |
+| 4 × M2×8 with small washers (up to 5 mm), best of plastic: metal ones can short the header pins | ESP32 |
 | 1 × M3×12 | Overload stop |
 
 ## Assemble
