@@ -54,6 +54,7 @@ toggle.name = "Switch to light mode"
 [project.markdown_extensions.tables]
 [project.markdown_extensions.toc]
 permalink = true
+[project.markdown_extensions.pymdownx.blocks.caption]
 [project.markdown_extensions.pymdownx.highlight]
 [project.markdown_extensions.pymdownx.inlinehilite]
 [project.markdown_extensions.pymdownx.superfences]
