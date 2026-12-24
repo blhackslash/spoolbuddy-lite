@@ -1,0 +1,30 @@
+# AI declarations for this repository: generation (G0-G3), human review (H0-H3)
+# and AI review (A0-A3).
+# Scheme: https://www.industrial-mathematics.org/aisignoff/levels/
+# The LAST annotation that matches a file wins. With [history], the commits that wrote
+# a line win over it unless the matching annotation sets precedence = "override".
+version = 4
+
+# exclude = ["docs/build/**"]   # files that need no declaration (the review folder,
+# reviews/, needs none by itself)
+
+# Independent AI reviews and findings are recorded in review-folder files, not messages.
+# Use aisignoff attest with --findings for the reviewer's highest severity.
+# The reviewer only reviews; the finding is recorded, blocks nothing, and reports show it as
+# the findings level of the lines the review covered (F0-F3, F- for no independent review).
+
+# Line-level declarations from git history: each line takes the levels of the commit that
+# wrote it (its "AI-Generation:" ... lines, or its pull request's template), and the
+# annotations below are the baseline for lines whose commit declares nothing.
+[history]
+enabled = true
+# undeclared = "error"                 # every commit on the default branch must declare its lines
+# require-trailers-since = "<commit>"  # ... from this commit on
+# ai-reviews-since = "<commit>"        # AI reviews recorded up to this commit count for nothing
+
+# Default for everything
+[[annotations]]
+path = "**"
+AI-Generation = "G0"
+Human-Review = "H0"
+Reviewed-by = ["Pascal Jung"]

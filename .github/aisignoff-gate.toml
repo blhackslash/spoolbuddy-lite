@@ -1,0 +1,62 @@
+# The gate for aisignoff: which AI models may write this repository, and which reviews a change needs. It is checked
+# before a merge only (aisignoff check-pr). See https://www.industrial-mathematics.org/aisignoff/gate/
+#
+# Models and rules are those of https://github.com/industrial-math/.github/blob/main/aisignoff/gate.toml. They are
+# copied because aisignoff looks for a default only at this repository's own owner, which has none.
+# After a change of the models, update the boxes in .github/PULL_REQUEST_TEMPLATE.md (aisignoff template).
+version = 1
+inherit = false
+
+# ---------------------------------------------------------------- Anthropic
+[[model]]
+name = "Claude Sonnet"
+vendor = "Anthropic"
+version = "5"
+tier = { low = 0, medium = 1, high = 1, xhigh = 1, max = 1 }
+default-effort = "medium"
+
+[[model]]
+name = "Claude Opus"
+vendor = "Anthropic"
+version = "5"
+tier = { low = 1, medium = 2, high = 2, xhigh = 3, max = 3 }
+default-effort = "medium"
+
+[[model]]
+name = "Claude Fable"
+vendor = "Anthropic"
+version = "5"
+tier = { low = 2, medium = 3, high = 4, xhigh = 4, max = 4 }
+default-effort = "medium"
+
+# ---------------------------------------------------------------- OpenAI
+[[model]]
+name = "GPT Terra"
+vendor = "OpenAI"
+version = "6"
+tier = { low = 0, medium = 1, high = 1, xhigh = 1, max = 1, ultra = 1 }
+default-effort = "medium"
+
+[[model]]
+name = "GPT Sol"
+vendor = "OpenAI"
+version = "6"
+tier = { low = 1, medium = 2, high = 2, xhigh = 3, max = 3, ultra = 3 }
+default-effort = "medium"
+
+[[model]]
+name = "GPT Astra"
+vendor = "OpenAI"
+version = "6"
+tier = { low = 2, medium = 3, high = 4, xhigh = 4, max = 4, ultra = 4 }
+default-effort = "medium"
+
+# ---------------------------------------------------------------- rules
+[[develop]]
+path = "**"
+min-tier = 0
+
+[[review]]
+path = "**"
+min-tier = { A1 = 0, A2 = 2, A3 = 2 }   # a review by a capable model (A2, A3) needs tier 2
+tier-diff = { A1 = -10, A2 = 0, A3 = 0 }                          # and at least the tier of the model that wrote the content
