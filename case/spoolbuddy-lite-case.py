@@ -80,6 +80,7 @@ foot_roof = 2.0                 # base material above the pocket
 # Screws
 m3_pilot = 2.6                  # M3 cuts its own thread in the plastic
 m3_clear = 3.4
+lid_hole = m3_pilot             # e.g. 4.0 to put in heat-set inserts more easily
 esp_post_r = 2.5
 esp_pilot = 1.7                 # M2 cuts its own thread in the plastic
 
@@ -154,7 +155,7 @@ base -= cyl(stop_x, 0, 0, cell_z, m3_pilot / 2)
 # Lid posts, trimmed to the housing
 for x, y in posts:
     base += cyl(x, y, 0, deck_z, post_d / 2) & cyl(0, 0, 0, deck_z, inner_r + 0.5)
-    base -= cyl(x, y, deck_z - 12, deck_z, m3_pilot / 2)
+    base -= cyl(x, y, deck_z - 12, deck_z, lid_hole / 2)
 
 # Ribs: they keep the pedestal from tilting under load. Two run along the cell and
 # one across, from wall to wall, all below the space the cell needs to bend.
@@ -235,6 +236,10 @@ mark = RectangleRounded(38, 38, 6) - RectangleRounded(35, 35, 4.5)
 for r in (5.5, 10.5, 15.5, 20.5):
     mark += SlotArc(CenterArc((-12.4, 0), r, -40, 80), 2.0)
 inlay = Pos(0, pn_y, plate_top - mark_depth) * Rot(0, 0, 180) * extrude(mark, mark_depth)
+# The deck also fits turned by 180 degrees, with the reader above the ESP32, for short
+# wires. The platform doesn't, so it has a second version with the symbol on that side.
+inlay_turned = Rot(0, 0, 180) * inlay
+plate_turned = plate - inlay_turned
 plate -= inlay
 
 # --- 6. HUB ---
@@ -276,7 +281,9 @@ for name, shape in (parts | boards).items():
 if __name__ == "__main__":
     models = Path(__file__).resolve().parent.parent / "models"
     models.mkdir(exist_ok=True)
-    for name, shape in (parts | {"Feet": feet_layout}).items():
+    exports = parts | {"Feet": feet_layout, "Platform_Reader_Above_ESP32": plate_turned}
+    inlays = {"Platform": inlay, "Platform_Reader_Above_ESP32": inlay_turned}
+    for name, shape in exports.items():
         # Base and feet stand on their underside, the other parts on their upper face
         turn = Rot(0, 0, 0) if name in ("Base", "Feet") else Rot(180, 0, 0)
         turn = Pos(0, 0, -(turn * shape).bounding_box().min.Z) * turn
@@ -287,8 +294,8 @@ if __name__ == "__main__":
         mesh = Mesher()
         mesh.add_shape(turned.solids(), linear_deflection=0.05, angular_deflection=0.2)
         mesh.write(stem + ".3mf")
-        if name == "Platform":  # slicers load a STEP file as one object with several parts
-            turned_inlay = turn * inlay
+        if name in inlays:  # slicers load a STEP file as one object with several parts
+            turned_inlay = turn * inlays[name]
             turned_inlay.label, turned_inlay.color = inlay.label, inlay.color
             both = Compound(label="Platform with NFC symbol", children=[copy(turned), turned_inlay])
             export_step(both, stem + "_2_Colours.step")
