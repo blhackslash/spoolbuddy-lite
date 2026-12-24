@@ -1,0 +1,16 @@
+name: REUSE
+
+# Checks that every file has copyright and licence information (REUSE.toml, SPDX headers, LICENSES/).
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reuse:
+    uses: industrial-math/.github/.github/workflows/reuse.yml@main

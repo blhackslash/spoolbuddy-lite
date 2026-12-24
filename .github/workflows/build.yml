@@ -1,0 +1,68 @@
+name: Build
+
+# Compiles the firmware with both supported versions of the ESP32 core, and exports the parts of the case. The parts
+# are the artifact "case" of the run.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  firmware:
+    name: Firmware (ESP32 core ${{ matrix.core }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ["3.3.13", "4.0.0"]
+    env:
+      ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: elechouse/PN532   # not in the Library Manager, and without releases
+          ref: 8b05896a6616396392f0eac5af88a97c9733ebce
+          path: libraries/PN532
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
+      - name: Install the core and libraries
+        env:
+          CORE: ${{ matrix.core }}
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@$CORE"
+          arduino-cli lib install "ArduinoJson@7.4.3" "HX711 Arduino Library@0.7.5"
+      - name: Compile
+        run: |
+          cp firmware/spoolbuddy-lite/secrets.example.h firmware/spoolbuddy-lite/secrets.h
+          arduino-cli compile --fqbn esp32:esp32:esp32 \
+            --library libraries/PN532/PN532 --library libraries/PN532/PN532_I2C firmware/spoolbuddy-lite
+
+  case:
+    name: Case
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Export the parts
+        run: uv run --locked --no-dev case/spoolbuddy-lite-case.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: case
+          path: models/
+          if-no-files-found: error

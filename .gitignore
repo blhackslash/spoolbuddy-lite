@@ -1,0 +1,11 @@
+# Wi-Fi password and API key
+secrets.h
+
+# Exported case parts
+/models/
+
+# Python and the docs site
+.venv/
+__pycache__/
+/site/
+.cache/
