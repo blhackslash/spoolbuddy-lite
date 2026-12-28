@@ -27,9 +27,11 @@ Open the serial monitor at 115200 baud and press EN on the board.
 | `Wi-Fi not connected`, but the network is in range | Most likely the password |
 | `No answer from Bambuddy` | Check `BAMBUDDY_URL`: `http://`, the port, no slash at the end, not `localhost`. If the address opens on the server itself but not on a phone, a firewall is blocking the port |
 | `POST …: 401` or `403` | The API key is wrong or lacks "Manage Inventory" |
+| `Wi-Fi lost: …` | The connection ended, with the reason. It joins again by itself |
 | `Registered with Bambuddy as sb-…` | Connected |
 
-It tries Wi-Fi again every 15 seconds and Bambuddy every 5 seconds.
+It tries Wi-Fi again every 15 seconds and Bambuddy every 5 seconds. If Bambuddy doesn't answer for a minute, it joins
+Wi-Fi again, and after 10 minutes it restarts, so it comes back on its own once the network and Bambuddy do.
 
 ## Settings
 
