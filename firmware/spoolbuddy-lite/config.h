@@ -34,6 +34,8 @@ constexpr int ASSIGN_TRAY_ID = 0;
 
 // ---------------------------------------------------------------- Timing
 constexpr uint32_t WIFI_RETRY_MS = 15000;
+constexpr uint32_t REJOIN_AFTER_MS = 60000;    // no answer from Bambuddy: join Wi-Fi again
+constexpr uint32_t RESTART_AFTER_MS = 600000;  // still no answer: restart the ESP32
 constexpr uint32_t NFC_POLL_MS = 300;
 constexpr uint32_t NFC_CHECK_MS = 15000;  // is the reader still answering?
 constexpr uint8_t NFC_MISSES_FOR_REMOVAL = 3;

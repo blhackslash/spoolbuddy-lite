@@ -40,6 +40,7 @@ bool tareUnsent = false;  // Bambuddy doesn't have our tare yet
 String deviceId;
 bool registered = false;
 uint32_t offlineUntil = 0;  // pause after Bambuddy didn't answer, so the loop isn't stuck waiting
+uint32_t lastAnswerAt = 0;  // when Bambuddy last answered, with whatever status
 bool autoCreate = AUTO_CREATE_SPOOLS;
 
 // The spool on the reader, from the moment its tag is seen until it is gone.
@@ -74,6 +75,15 @@ bool due(uint32_t at) { return (int32_t)(millis() - at) >= 0; }
 
 volatile uint8_t wifiFailure = 0;  // why the last attempt ended, 0 = no answer yet
 
+// WiFi.status() stays "connected" when the router ends the connection with the reason AUTH_EXPIRE,
+// so ask whether there is an IP address instead.
+bool wifiConnected() { return WiFi.STA.hasIP(); }
+
+const char* wifiFailureName() {
+  uint8_t reason = wifiFailure;
+  return reason ? WiFi.disconnectReasonName((wifi_err_reason_t)reason) : "no answer";
+}
+
 void joinWifi() {
   Serial.printf("[>] Joining Wi-Fi \"%s\"\n", WIFI_SSID);
   wifiFailure = 0;
@@ -94,12 +104,8 @@ void startWifi() {
   joinWifi();
 }
 
-// Says why Wi-Fi isn't connected and whether the network is in range, then tries again.
-void retryWifi() {
-  uint8_t reason = wifiFailure;
-  Serial.printf("[-] Wi-Fi not connected: %s\n",
-                reason ? WiFi.disconnectReasonName((wifi_err_reason_t)reason) : "no answer");
-
+// Says whether the network is in range, then joins it from scratch.
+void rejoinWifi() {
   WiFi.disconnect();
   int found = WiFi.scanNetworks();
   int signal = 0;  // dBm, always negative for a network in range
@@ -113,6 +119,44 @@ void retryWifi() {
     Serial.printf("    \"%s\" is not among the %d networks in range (2.4 GHz only)\n", WIFI_SSID, max(found, 0));
   }
   joinWifi();
+}
+
+// Keeps the station online without anyone having to restart it. Returns whether Wi-Fi is connected.
+bool keepOnline() {
+  static bool wasConnected = false;
+  static uint32_t retryAt = millis() + WIFI_RETRY_MS;
+  static uint32_t lastJoinAt = 0;
+
+  // Nothing else helped. A tare Bambuddy doesn't have yet would be lost, so keep trying then.
+  if (millis() - lastAnswerAt >= RESTART_AFTER_MS && !tareUnsent) {
+    Serial.println("[-] Offline for too long, restarting");
+    ESP.restart();
+  }
+
+  bool connected = wifiConnected();
+  if (connected != wasConnected) {
+    wasConnected = connected;
+    if (connected) {
+      Serial.println("[+] Wi-Fi connected, IP " + WiFi.localIP().toString());
+      lastJoinAt = millis();
+    } else {
+      Serial.printf("[-] Wi-Fi lost: %s\n", wifiFailureName());
+      retryAt = millis() + 1000;
+    }
+  }
+
+  if (!connected && due(retryAt)) {
+    Serial.printf("[-] Wi-Fi not connected: %s\n", wifiFailureName());
+    rejoinWifi();
+    retryAt = millis() + WIFI_RETRY_MS;
+  } else if (connected && millis() - lastAnswerAt >= REJOIN_AFTER_MS && millis() - lastJoinAt >= REJOIN_AFTER_MS) {
+    // The router may have dropped us without a word, which looks the same as Bambuddy being off.
+    Serial.println("[-] No answer from Bambuddy for a while, joining Wi-Fi again");
+    rejoinWifi();
+    lastJoinAt = millis();
+    retryAt = millis() + WIFI_RETRY_MS;
+  }
+  return wifiConnected();
 }
 
 // ---------------------------------------------------------------- Bambuddy
@@ -136,6 +180,7 @@ int post(const String& path, const JsonDocument& body, JsonDocument* reply = nul
   String answer = status > 0 ? http.getString() : String();
   http.end();
 
+  if (status > 0) lastAnswerAt = millis();
   if (status < 0) {
     offlineUntil = millis() + RETRY_MS;
     Serial.printf("[-] No answer from Bambuddy at %s (%s)\n", BAMBUDDY_URL, http.errorToString(status).c_str());
@@ -475,7 +520,7 @@ void processPlacement() {
 // Blinking: no Bambuddy. On: spool recognised and everything saved. Off: idle.
 void updateLed() {
   bool done = spool.spoolId && (spool.weightDone || !AUTO_SAVE_WEIGHT) && (spool.assignDone || !AUTO_ASSIGN);
-  bool online = WiFi.status() == WL_CONNECTED && registered && due(offlineUntil);
+  bool online = wifiConnected() && registered && due(offlineUntil);
   digitalWrite(PIN_LED, online ? done : (millis() / 250) % 2);
 }
 
@@ -500,24 +545,13 @@ void setup() {
 }
 
 void loop() {
-  static uint32_t wifiRetryAt = millis() + WIFI_RETRY_MS, nfcPollAt = 0, nfcCheckAt = 0, registerAt = 0, heartbeatAt = 0, weightAt = 0, tareAt = 0;
-  static bool wasConnected = false;
+  static uint32_t nfcPollAt = 0, nfcCheckAt = 0, registerAt = 0, heartbeatAt = 0, weightAt = 0, tareAt = 0;
 
   sampleScale();
   updateTare();
   updateLed();
 
-  bool connected = WiFi.status() == WL_CONNECTED;
-  if (connected != wasConnected) {
-    wasConnected = connected;
-    Serial.println(connected ? "[+] Wi-Fi connected, IP " + WiFi.localIP().toString() : String("[-] Wi-Fi lost"));
-  }
-  if (connected) {
-    wifiRetryAt = millis() + WIFI_RETRY_MS;
-  } else if (due(wifiRetryAt)) {
-    retryWifi();
-    wifiRetryAt = millis() + WIFI_RETRY_MS;
-  }
+  bool connected = keepOnline();
 
   // The reader's field needs a lot of current, so keep it off while Wi-Fi joins.
   if (connected && nfcOk && due(nfcPollAt)) {
