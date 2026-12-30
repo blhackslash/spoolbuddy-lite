@@ -17,6 +17,7 @@
 #include "bambu_tag.h"
 #include "config.h"
 #include "scale.h"
+#include "watchdog.h"
 
 #if __has_include("secrets.h")
 #include "secrets.h"
@@ -127,8 +128,8 @@ bool keepOnline() {
   static uint32_t retryAt = millis() + WIFI_RETRY_MS;
   static uint32_t lastJoinAt = 0;
 
-  // Nothing else helped. A tare Bambuddy doesn't have yet would be lost, so keep trying then.
-  if (millis() - lastAnswerAt >= RESTART_AFTER_MS && !tareUnsent) {
+  // Nothing else helped.
+  if (millis() - lastAnswerAt >= RESTART_AFTER_MS) {
     Serial.println("[-] Offline for too long, restarting");
     ESP.restart();
   }
@@ -233,7 +234,7 @@ void reportDiagnostic(const char* name, bool success, const String& output) {
   JsonDocument body;
   body["diagnostic"] = name;
   body["success"] = success;
-  body["output"] = output;
+  body["output"] = output + "\n" + watchdog::report();
   body["exit_code"] = success ? 0 : 1;
   post("/spoolbuddy/diagnostics/" + deviceId + "/result", body);
 }
@@ -526,6 +527,8 @@ void updateLed() {
 
 void setup() {
   Serial.begin(115200);
+  watchdog::begin(WATCHDOG_MS);
+  Serial.println("[+] " + watchdog::report());
   pinMode(PIN_LED, OUTPUT);
   pinMode(PIN_TARE_BUTTON, INPUT_PULLUP);
 
@@ -547,12 +550,15 @@ void setup() {
 void loop() {
   static uint32_t nfcPollAt = 0, nfcCheckAt = 0, registerAt = 0, heartbeatAt = 0, weightAt = 0, tareAt = 0;
 
+  watchdog::enter(watchdog::SCALE);
   sampleScale();
   updateTare();
   updateLed();
 
+  watchdog::enter(watchdog::WIFI);
   bool connected = keepOnline();
 
+  watchdog::enter(watchdog::NFC);
   // The reader's field needs a lot of current, so keep it off while Wi-Fi joins.
   if (connected && nfcOk && due(nfcPollAt)) {
     nfcPollAt = millis() + NFC_POLL_MS;
@@ -563,6 +569,7 @@ void loop() {
     if (!nfcOk || !nfc.getFirmwareVersion()) startNfc();
   }
 
+  watchdog::enter(watchdog::BAMBUDDY);
   if (!connected || !due(offlineUntil)) return;
 
   if (!registered) {

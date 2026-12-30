@@ -33,6 +33,9 @@ Open the serial monitor at 115200 baud and press EN on the board.
 It tries Wi-Fi again every 15 seconds and Bambuddy every 5 seconds. If Bambuddy doesn't answer for a minute, it joins
 Wi-Fi again, and after 10 minutes it restarts, so it comes back on its own once the network and Bambuddy do.
 
+If the program itself hangs, a watchdog restarts it after 2 minutes. To see whether that happened, and what it was doing,
+run the NFC diagnostic on Bambuddy's page under Settings > Device: it lists the restarts since the station was plugged in.
+
 ## Settings
 
 In `config.h`:

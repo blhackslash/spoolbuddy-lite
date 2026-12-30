@@ -2,7 +2,7 @@
 
 | Folder | |
 |:--|:--|
-| `firmware/spoolbuddy-lite` | The sketch: `spoolbuddy-lite.ino` (Wi-Fi, Bambuddy, one action per placement), `bambu_tag` (tag data), `scale.h` (averaging and calibration), `config.h` |
+| `firmware/spoolbuddy-lite` | The sketch: `spoolbuddy-lite.ino` (Wi-Fi, Bambuddy, one action per placement), `bambu_tag` (tag data), `scale.h` (averaging and calibration), `watchdog.h` (restart after a hang), `config.h` |
 | `case` | The case as one build123d script |
 | `docs`, `zensical.toml` | This site |
 
